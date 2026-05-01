@@ -27,7 +27,7 @@ if (!in_array($status, ['error', 'success'], true)) {
 
 body {
     font-family: 'Poppins', sans-serif;
-    background: linear-gradient(135deg, #4F8CFF 0%, #1e5bbd 100%);
+    background: linear-gradient(135deg, #6d28d9 0%, #4a1a7a 100%);
     display: flex;
     justify-content: center;
     align-items: center;
@@ -61,7 +61,7 @@ body {
     left: 0;
     width: 100%;
     height: 5px;
-    background: linear-gradient(90deg, #4F8CFF, #82aeff);
+    background: linear-gradient(90deg, #6d28d9, #a855c0);
 }
 
 .login-header {
@@ -167,20 +167,20 @@ body {
 }
 
 .toggle-password:hover {
-    color: #4F8CFF;
+    color: #6d28d9;
 }
 
 /* Focus States */
 .input-wrapper input:focus,
 .input-wrapper select:focus {
-    border-color: #4F8CFF;
+    border-color: #6d28d9;
     background: #fff;
-    box-shadow: 0 0 0 3px rgba(79,140,255,0.1);
+    box-shadow: 0 0 0 3px rgba(109,40,217,0.1);
 }
 
 .input-wrapper input:focus ~ .icon-left,
 .input-wrapper select:focus ~ .icon-left {
-    color: #4F8CFF;
+    color: #6d28d9;
 }
 
 .password-options {
@@ -190,7 +190,7 @@ body {
 }
 
 .forgot-password {
-    color: #4F8CFF;
+    color: #6d28d9;
     font-size: 11.5px;
     text-decoration: none;
     font-weight: 500;
@@ -199,13 +199,13 @@ body {
 
 .forgot-password:hover {
     text-decoration: underline;
-    color: #1e5bbd;
+    color: #5d1fa0;
 }
 
 /* Login Button */
 .login-btn {
     width: 100%;
-    background-color: #4F8CFF;
+    background-color: #6d28d9;
     color: white;
     border: none;
     font-weight: 600;
@@ -222,8 +222,8 @@ body {
 }
 
 .login-btn:hover {
-    background-color: #3b6fd1;
-    box-shadow: 0 6px 15px rgba(79, 140, 255, 0.4);
+    background-color: #5d1fa0;
+    box-shadow: 0 6px 15px rgba(109, 40, 217, 0.4);
     transform: translateY(-2px);
 }
 
@@ -239,7 +239,7 @@ body {
 }
 
 .create-account-link a {
-    color: #4F8CFF;
+    color: #6d28d9;
     text-decoration: none;
     font-weight: 600;
     transition: 0.2s;

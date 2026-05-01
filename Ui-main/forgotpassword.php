@@ -372,7 +372,7 @@ if ($token !== '') {
 
 body {
     font-family: 'Poppins', sans-serif;
-    background: linear-gradient(135deg, #4F8CFF 0%, #1e5bbd 100%);
+    background: linear-gradient(135deg, #6d28d9 0%, #4a1a7a 100%);
     display: flex;
     justify-content: center;
     align-items: center;
@@ -479,7 +479,7 @@ body {
 }
 
 .input-wrapper input:focus {
-    border-color: #4F8CFF;
+    border-color: #6d28d9;
     background: #fff;
     box-shadow: 0 0 0 3px rgba(79,140,255,0.1);
 }
@@ -490,7 +490,7 @@ body {
 
 .login-btn {
     width: 100%;
-    background-color: #4F8CFF;
+    background-color: #6d28d9;
     color: white;
     border: none;
     font-weight: 600;
@@ -524,7 +524,7 @@ body {
 }
 
 .create-account-link a {
-    color: #4F8CFF;
+    color: #6d28d9;
     text-decoration: none;
     font-weight: 600;
     transition: 0.2s;

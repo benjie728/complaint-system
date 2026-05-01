@@ -151,7 +151,7 @@ body {
 
 /* ===== DASHBOARD CONTENT ===== */
 .welcome-banner {
-    background: #4F8CFF;
+    background: #6d28d9;
     border-radius: 16px;
     padding: 30px;
     color: white;
@@ -159,7 +159,7 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    box-shadow: 0 4px 15px rgba(79, 140, 255, 0.2);
+    box-shadow: 0 4px 15px rgba(109, 40, 217, 0.2);
 }
 
 .welcome-text h1 {

@@ -71,7 +71,7 @@ body {
 .form-group { margin-bottom: 20px; }
 .form-group label { display: block; font-size: 14px; font-weight: 500; color: #444; margin-bottom: 8px; }
 .input-field { width: 100%; padding: 12px 15px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f9fafb; font-size: 14px; outline: none; transition: 0.2s; }
-.input-field:focus { border-color: #4F8CFF; background: #fff; box-shadow: 0 0 0 3px rgba(79,140,255,0.1); }
+.input-field:focus { border-color: #6d28d9; background: #fff; box-shadow: 0 0 0 3px rgba(109,40,217,0.1); }
 
 /* File Upload Styles */
 .file-upload-wrapper {
@@ -86,13 +86,13 @@ body {
 }
 
 .file-upload-wrapper:hover {
-    border-color: #4F8CFF;
-    background: #f0f5ff;
+    border-color: #6d28d9;
+    background: #f5f3f7;
 }
 
 .file-upload-wrapper i {
     font-size: 40px;
-    color: #4F8CFF;
+    color: #6d28d9;
     margin-bottom: 10px;
 }
 
@@ -147,7 +147,7 @@ body {
 
 .btn-blue { 
     padding: 12px 25px; 
-    background: #4F8CFF; 
+    background: #6d28d9; 
     color: #fff; 
     border-radius: 8px; 
     text-decoration: none; 
@@ -157,7 +157,7 @@ body {
     border: none; 
     transition: 0.2s;
 }
-.btn-blue:hover { background: #3b6fd1; }
+.btn-blue:hover { background: #5d1fa0; }
 
 </style>
 </head>

@@ -322,12 +322,12 @@ body {
 }
 
 .btn-export:hover { background: #f3f4f6; }
-.btn-primary { background: #4F8CFF; color: #fff; border: none; }
-.btn-primary:hover { background: #3b6fd1; }
+.btn-primary { background: #6d28d9; color: #fff; border: none; }
+.btn-primary:hover { background: #5d1fa0; }
 
 .btn-apply-filter {
     padding: 9px 15px;
-    background: #4F8CFF;
+    background: #6d28d9;
     color: #fff;
     border: none;
     border-radius: 6px;
@@ -340,7 +340,7 @@ body {
     gap: 5px;
 }
 
-.btn-apply-filter:hover { background: #3b6fd1; }
+.btn-apply-filter:hover { background: #5d1fa0; }
 
 /* METRICS */
 .metrics-grid {

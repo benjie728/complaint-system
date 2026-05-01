@@ -208,7 +208,7 @@ tr:hover td {
 .btn-view {
     padding: 8px 15px;
     background: #f4f6fb;
-    color: #4F8CFF;
+    color: #6d28d9;
     border: 1px solid #d1d5db;
     border-radius: 6px;
     font-size: 13px;
@@ -222,7 +222,7 @@ tr:hover td {
 }
 
 .btn-view:hover {
-    background: #4F8CFF;
+    background: #6d28d9;
     color: white;
     border-color: #4F8CFF;
 }

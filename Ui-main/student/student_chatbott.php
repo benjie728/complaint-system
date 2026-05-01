@@ -200,11 +200,11 @@ body {
 }
 
 .msg-user {
-    background: #4F8CFF;
+    background: #6d28d9;
     color: #fff;
     align-self: flex-end;
     border-radius: 15px 15px 4px 15px;
-    box-shadow: 0 2px 5px rgba(79,140,255,0.2);
+    box-shadow: 0 2px 5px rgba(109,40,217,0.2);
 }
 
 .chat-input-area {
@@ -228,12 +228,12 @@ body {
 }
 
 .chat-input:focus {
-    border-color: #4F8CFF;
+    border-color: #6d28d9;
     background: #fff;
 }
 
 .btn-send {
-    background: #4F8CFF;
+    background: #6d28d9;
     color: white;
     border: none;
     width: 48px;
@@ -245,11 +245,11 @@ body {
     cursor: pointer;
     font-size: 22px;
     transition: 0.2s;
-    box-shadow: 0 4px 10px rgba(79,140,255,0.3);
+    box-shadow: 0 4px 10px rgba(109,40,217,0.3);
 }
 
 .btn-send:hover {
-    background: #3b6fd1;
+    background: #5d1fa0;
     transform: translateY(-2px);
 }
 </style>

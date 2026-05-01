@@ -59,7 +59,7 @@ body {
 }
 
 .presentation-embed {
-    background: #1e3a63;
+    background: #5d3a7a;
     width: 100%;
     height: 400px;
     position: relative;

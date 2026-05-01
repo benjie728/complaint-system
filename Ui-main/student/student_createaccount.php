@@ -25,9 +25,9 @@ if (!in_array($status, ['error', 'success'], true)) {
 }
 
 :root {
-    --blue: #4F8CFF;
-    --blue-dark: #1e5bbd;
-    --blue-light: #e8f0ff;
+    --blue: #6d28d9;
+    --blue-dark: #5d1fa0;
+    --blue-light: #f5f3f7;
     --green: #28c76f;
     --red: #ff4f4f;
     --text-dark: #1a2340;
@@ -57,7 +57,7 @@ body {
 .left-panel {
     width: 380px;
     flex-shrink: 0;
-    background: linear-gradient(160deg, #1a3a7c 0%, #1e5bbd 50%, #4F8CFF 100%);
+    background: linear-gradient(160deg, #4a1a7a 0%, #5d1fa0 50%, #6d28d9 100%);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -270,7 +270,7 @@ body {
     background: var(--blue);
     color: #fff;
     border-color: var(--blue);
-    box-shadow: 0 0 0 4px rgba(79,140,255,0.18);
+    box-shadow: 0 0 0 4px rgba(109,40,217,0.18);
 }
 .step.active .step-label { color: var(--blue); font-weight: 600; }
 
@@ -366,7 +366,7 @@ body {
 .input-wrapper select:focus {
     border-color: var(--blue);
     background: #fff;
-    box-shadow: 0 0 0 3px rgba(79,140,255,0.12);
+    box-shadow: 0 0 0 3px rgba(109,40,217,0.12);
 }
 
 /* Input validation states */
@@ -529,11 +529,11 @@ body {
     align-items: center;
     gap: 8px;
     font-family: 'Poppins', sans-serif;
-    box-shadow: 0 4px 14px rgba(79,140,255,0.3);
+    box-shadow: 0 4px 14px rgba(109,40,217,0.3);
 }
 .btn-next:hover, .btn-submit:hover {
     transform: translateY(-2px);
-    box-shadow: 0 7px 20px rgba(79,140,255,0.42);
+    box-shadow: 0 7px 20px rgba(109,40,217,0.42);
 }
 .btn-next:active, .btn-submit:active { transform: translateY(0); }
 
@@ -594,11 +594,11 @@ body {
     gap: 8px;
     font-family: 'Poppins', sans-serif;
     text-decoration: none;
-    box-shadow: 0 4px 14px rgba(79,140,255,0.3);
+    box-shadow: 0 4px 14px rgba(109,40,217,0.3);
 }
 .btn-go-login:hover {
     transform: translateY(-2px);
-    box-shadow: 0 7px 20px rgba(79,140,255,0.42);
+    box-shadow: 0 7px 20px rgba(109,40,217,0.42);
 }
 
 /* ===== RESPONSIVE ===== */

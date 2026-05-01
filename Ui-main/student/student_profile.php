@@ -180,12 +180,12 @@ body {
     background: #f9fafb;
 }
 
-.form-control:focus { border-color: #4F8CFF; background: #fff; }
+.form-control:focus { border-color: #6d28d9; background: #fff; }
 .form-control:disabled { background: #f3f4f6; color: #9ca3af; cursor: not-allowed; }
 
 .btn-save {
     padding: 10px 20px;
-    background: #4F8CFF;
+    background: #6d28d9;
     color: white;
     border: none;
     border-radius: 8px;
@@ -199,7 +199,7 @@ body {
     gap: 8px;
 }
 
-.btn-save:hover { background: #3b6fd1; }
+.btn-save:hover { background: #5d1fa0; }
 
 @media (max-width: 900px) {
     .profile-grid { grid-template-columns: 1fr; }

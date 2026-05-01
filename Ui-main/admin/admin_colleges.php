@@ -348,7 +348,7 @@ body { background: #f4f6fb; }
 
 .btn-add {
     display: flex; align-items: center; gap: 6px; padding: 10px 20px; border: none;
-    border-radius: 8px; font-size: 14px; background: #4F8CFF; color: #fff; cursor: pointer;
+    border-radius: 8px; font-size: 14px; background: #6d28d9; color: #fff; cursor: pointer;
 }
 
 /* TABLE & PROGRAM TAGS */

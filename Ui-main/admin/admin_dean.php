@@ -484,7 +484,7 @@ body {
     border-radius: 8px;
     font-size: 14px;
     font-weight: 500;
-    background: #4F8CFF;
+    background: #6d28d9;
     color: #fff;
     cursor: pointer;
     transition: 0.2s;

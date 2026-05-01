@@ -151,7 +151,9 @@ try {
             attachment,
             is_anonymous,
             status,
-            is_escalated
+            is_escalated,
+            approval_status,
+            visibility_status
         ) VALUES (
             :ticket_no,
             :student_id,
@@ -162,7 +164,9 @@ try {
             :attachment,
             :is_anonymous,
             :status,
-            :is_escalated
+            :is_escalated,
+            :approval_status,
+            :visibility_status
         )'
     );
 
@@ -175,13 +179,16 @@ try {
         ':description' => $description,
         ':attachment' => $attachment,
         ':is_anonymous' => $isAnonymous,
-        ':status' => 'new',
+        ':status' => 'pending',
         ':is_escalated' => 0,
+        ':approval_status' => 'pending',
+        ':visibility_status' => 'private',
     ]);
 
     $complaintId = (int)$pdo->lastInsertId();
 
-    $notifyStmt = $pdo->query("SELECT id FROM users WHERE role IN ('admin', 'dean') AND is_active = 1");
+    // Notify ONLY admins about pending approval
+    $notifyStmt = $pdo->query("SELECT id FROM users WHERE role = 'admin' AND is_active = 1");
     $targets = $notifyStmt->fetchAll();
     if ($targets) {
         $insertNotif = $pdo->prepare(
@@ -192,7 +199,7 @@ try {
         foreach ($targets as $target) {
             $insertNotif->execute([
                 ':user_id' => (int)$target['id'],
-                ':type' => 'new_complaint',
+                ':type' => 'complaint_pending_approval',
                 ':message' => 'New complaint submitted: ' . $ticketNo,
                 ':ticket_type' => 'complaint',
                 ':ticket_id' => $complaintId,
@@ -201,7 +208,7 @@ try {
         }
     }
 
-    back_with_message('success', 'Complaint submitted successfully. Ticket: ' . $ticketNo);
+    back_with_message('success', 'Complaint submitted successfully! Your complaint is pending admin review. Ticket: ' . $ticketNo);
 } catch (RuntimeException $e) {
     back_with_message('error', $e->getMessage());
 } catch (PDOException $e) {

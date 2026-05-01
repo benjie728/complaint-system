@@ -48,7 +48,7 @@
 
 .menu li a:hover,
 .menu li a.active {
-    background: #4F8CFF;
+    background: #6d28d9;
     color: #fff;
     /* Removed box-shadow to match admin */
 }
@@ -110,6 +110,11 @@
         <li>
             <a href="student_complaints.php" class="<?= $current === 'student_complaints.php' ? 'active' : '' ?>">
                 <i class='bx bx-edit'></i> File Complaint
+            </a>
+        </li>
+        <li>
+            <a href="student_complaint_feed.php" class="<?= $current === 'student_complaint_feed.php' ? 'active' : '' ?>">
+                <i class='bx bx-message-dots'></i> Complaint Feed
             </a>
         </li>
         <li>

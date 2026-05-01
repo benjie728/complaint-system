@@ -501,7 +501,7 @@ body {
     gap: 5px;
     padding: 0 20px;
     height: 38px;
-    background: #4F8CFF;
+    background: #6d28d9;
     color: #fff;
     border: none;
     border-radius: 8px;
@@ -745,7 +745,7 @@ tbody tr:hover { background-color: #fcfcfc; }
                                             data-subject="<?php echo e((string)$row['subject']); ?>"
                                             data-description="<?php echo e((string)$row['description']); ?>"
                                             data-attachment="<?php echo !empty($row['attachment']) ? e('../' . (string)$row['attachment']) : ''; ?>"
-                                        ><i class='bx bx-show'></i></button>
+                                        ><i class='bx bx-show'></i></button>www
                                         <?php if (!in_array((string)$row['status'], ['approved', 'implemented'], true)): ?>
                                             <form method="POST" class="action-inline-form">
                                                 <input type="hidden" name="csrf_token" value="<?php echo e((string)$_SESSION['csrf_token']); ?>">

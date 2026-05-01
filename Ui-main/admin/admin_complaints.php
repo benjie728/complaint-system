@@ -44,98 +44,268 @@ function e(string $value): string
     return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
 }
 
+function approval_badge(string $status): string
+{
+    if ($status === 'approved') {
+        return 'approval-approved';
+    }
+    if ($status === 'rejected') {
+        return 'approval-rejected';
+    }
+    return 'approval-pending';
+}
+
 function complaint_status_badge(string $status): string
 {
     if ($status === 'resolved') {
         return 'status-resolved';
     }
-    if ($status === 'new') {
+    if ($status === 'new' || $status === 'pending') {
         return 'status-new';
     }
-
     return 'status-pending';
 }
 
 $flashMessage = '';
 $flashType = '';
+$adminId = (int)$_SESSION['user_id'];
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string)($_POST['action'] ?? '') === 'update_complaint_status') {
+// Handle approve/reject actions
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = trim((string)($_POST['action'] ?? ''));
     $token = (string)($_POST['csrf_token'] ?? '');
-    $complaintId = (int)($_POST['complaint_id'] ?? 0);
-    $status = trim((string)($_POST['status'] ?? ''));
-    $remarks = trim((string)($_POST['remarks'] ?? ''));
-
-    $allowedStatuses = ['new', 'pending', 'under_review', 'flagged', 'resolved'];
 
     if (!hash_equals($_SESSION['csrf_token'], $token)) {
         $flashMessage = 'Invalid request token.';
         $flashType = 'error';
-    } elseif ($complaintId <= 0 || !in_array($status, $allowedStatuses, true)) {
-        $flashMessage = 'Invalid update request.';
-        $flashType = 'error';
-    } else {
-        try {
-            $verifyStmt = $pdo->prepare(
-                'SELECT c.id, c.ticket_no, sp.user_id AS student_user_id
-                 FROM complaints c
-                 LEFT JOIN student_profiles sp ON sp.id = c.student_id
-                 WHERE c.id = :id
-                 LIMIT 1'
-            );
-            $verifyStmt->execute([':id' => $complaintId]);
-            $row = $verifyStmt->fetch();
+    } elseif ($action === 'approve_complaint') {
+        $complaintId = (int)($_POST['complaint_id'] ?? 0);
+        $adminNotes = trim((string)($_POST['admin_notes'] ?? ''));
 
-            if (!$row) {
-                $flashMessage = 'Complaint not found.';
-                $flashType = 'error';
-            } else {
-                $updateStmt = $pdo->prepare(
-                    'UPDATE complaints
-                     SET status = :status
-                     WHERE id = :id'
-                );
-                $updateStmt->execute([
-                    ':status' => $status,
-                    ':id' => $complaintId,
-                ]);
-
-                if ($remarks !== '') {
-                    $replyStmt = $pdo->prepare(
-                        'INSERT INTO ticket_replies (ticket_type, ticket_id, sender_id, sender_role, message, is_read)
-                         VALUES (:ticket_type, :ticket_id, :sender_id, :sender_role, :message, :is_read)'
-                    );
-                    $replyStmt->execute([
-                        ':ticket_type' => 'complaint',
-                        ':ticket_id' => $complaintId,
-                        ':sender_id' => (int)$_SESSION['user_id'],
-                        ':sender_role' => 'admin',
-                        ':message' => $remarks,
-                        ':is_read' => 0,
-                    ]);
-                }
-
-                $studentUserId = (int)($row['student_user_id'] ?? 0);
-                if ($studentUserId > 0) {
-                    $notifStmt = $pdo->prepare(
-                        'INSERT INTO notifications (user_id, type, message, ticket_type, ticket_id, is_read)
-                         VALUES (:user_id, :type, :message, :ticket_type, :ticket_id, :is_read)'
-                    );
-                    $notifStmt->execute([
-                        ':user_id' => $studentUserId,
-                        ':type' => 'complaint_update',
-                        ':message' => 'Your complaint ' . (string)$row['ticket_no'] . ' is now ' . strtoupper(str_replace('_', ' ', $status)) . '.',
-                        ':ticket_type' => 'complaint',
-                        ':ticket_id' => $complaintId,
-                        ':is_read' => 0,
-                    ]);
-                }
-
-                $flashMessage = 'Complaint updated successfully.';
-                $flashType = 'success';
-            }
-        } catch (PDOException $e) {
-            $flashMessage = 'Unable to update complaint.';
+        if ($complaintId <= 0) {
+            $flashMessage = 'Invalid complaint ID.';
             $flashType = 'error';
+        } else {
+            try {
+                $verifyStmt = $pdo->prepare(
+                    'SELECT c.id, c.ticket_no, c.student_id, sp.user_id AS student_user_id
+                     FROM complaints c
+                     LEFT JOIN student_profiles sp ON sp.id = c.student_id
+                     WHERE c.id = :id AND c.approval_status = :approval_status
+                     LIMIT 1'
+                );
+                $verifyStmt->execute([
+                    ':id' => $complaintId,
+                    ':approval_status' => 'pending'
+                ]);
+                $complaint = $verifyStmt->fetch();
+
+                if (!$complaint) {
+                    $flashMessage = 'Complaint not found or already processed.';
+                    $flashType = 'error';
+                } else {
+                    $updateStmt = $pdo->prepare(
+                        'UPDATE complaints
+                         SET approval_status = :approval_status,
+                             visibility_status = :visibility_status,
+                             admin_id = :admin_id,
+                             admin_notes = :admin_notes,
+                             admin_reviewed_at = NOW()
+                         WHERE id = :id'
+                    );
+                    $updateStmt->execute([
+                        ':approval_status' => 'approved',
+                        ':visibility_status' => 'public',
+                        ':admin_id' => $adminId,
+                        ':admin_notes' => $adminNotes,
+                        ':id' => $complaintId,
+                    ]);
+
+                    // Notify student of approval
+                    $studentUserId = (int)($complaint['student_user_id'] ?? 0);
+                    if ($studentUserId > 0) {
+                        $notifStmt = $pdo->prepare(
+                            'INSERT INTO notifications (user_id, type, message, ticket_type, ticket_id, is_read)
+                             VALUES (:user_id, :type, :message, :ticket_type, :ticket_id, :is_read)'
+                        );
+                        $notifStmt->execute([
+                            ':user_id' => $studentUserId,
+                            ':type' => 'complaint_approved',
+                            ':message' => 'Your complaint ' . (string)$complaint['ticket_no'] . ' has been approved and is now visible.',
+                            ':ticket_type' => 'complaint',
+                            ':ticket_id' => $complaintId,
+                            ':is_read' => 0,
+                        ]);
+                    }
+
+                    // Notify deans about approved complaint
+                    $deanStmt = $pdo->query("SELECT id FROM users WHERE role = 'dean' AND is_active = 1");
+                    $deans = $deanStmt->fetchAll();
+                    if ($deans) {
+                        $deanNotifStmt = $pdo->prepare(
+                            'INSERT INTO notifications (user_id, type, message, ticket_type, ticket_id, is_read)
+                             VALUES (:user_id, :type, :message, :ticket_type, :ticket_id, :is_read)'
+                        );
+                        foreach ($deans as $dean) {
+                            $deanNotifStmt->execute([
+                                ':user_id' => (int)$dean['id'],
+                                ':type' => 'complaint_approved_by_admin',
+                                ':message' => 'Admin approved complaint ' . (string)$complaint['ticket_no'] . ' for your review.',
+                                ':ticket_type' => 'complaint',
+                                ':ticket_id' => $complaintId,
+                                ':is_read' => 0,
+                            ]);
+                        }
+                    }
+
+                    $flashMessage = 'Complaint approved successfully and forwarded to deans.';
+                    $flashType = 'success';
+                }
+            } catch (PDOException $e) {
+                $flashMessage = 'Unable to approve complaint: ' . $e->getMessage();
+                $flashType = 'error';
+            }
+        }
+    } elseif ($action === 'reject_complaint') {
+        $complaintId = (int)($_POST['complaint_id'] ?? 0);
+        $rejectionReason = trim((string)($_POST['rejection_reason'] ?? ''));
+
+        if ($complaintId <= 0 || $rejectionReason === '') {
+            $flashMessage = 'Please provide a rejection reason.';
+            $flashType = 'error';
+        } else {
+            try {
+                $verifyStmt = $pdo->prepare(
+                    'SELECT c.id, c.ticket_no, sp.user_id AS student_user_id
+                     FROM complaints c
+                     LEFT JOIN student_profiles sp ON sp.id = c.student_id
+                     WHERE c.id = :id AND c.approval_status = :approval_status
+                     LIMIT 1'
+                );
+                $verifyStmt->execute([
+                    ':id' => $complaintId,
+                    ':approval_status' => 'pending'
+                ]);
+                $complaint = $verifyStmt->fetch();
+
+                if (!$complaint) {
+                    $flashMessage = 'Complaint not found or already processed.';
+                    $flashType = 'error';
+                } else {
+                    $updateStmt = $pdo->prepare(
+                        'UPDATE complaints
+                         SET approval_status = :approval_status,
+                             admin_id = :admin_id,
+                             admin_notes = :admin_notes,
+                             admin_reviewed_at = NOW()
+                         WHERE id = :id'
+                    );
+                    $updateStmt->execute([
+                        ':approval_status' => 'rejected',
+                        ':admin_id' => $adminId,
+                        ':admin_notes' => $rejectionReason,
+                        ':id' => $complaintId,
+                    ]);
+
+                    // Notify student of rejection
+                    $studentUserId = (int)($complaint['student_user_id'] ?? 0);
+                    if ($studentUserId > 0) {
+                        $notifStmt = $pdo->prepare(
+                            'INSERT INTO notifications (user_id, type, message, ticket_type, ticket_id, is_read)
+                             VALUES (:user_id, :type, :message, :ticket_type, :ticket_id, :is_read)'
+                        );
+                        $notifStmt->execute([
+                            ':user_id' => $studentUserId,
+                            ':type' => 'complaint_rejected',
+                            ':message' => 'Your complaint ' . (string)$complaint['ticket_no'] . ' was rejected. Reason: ' . $rejectionReason,
+                            ':ticket_type' => 'complaint',
+                            ':ticket_id' => $complaintId,
+                            ':is_read' => 0,
+                        ]);
+                    }
+
+                    $flashMessage = 'Complaint rejected.';
+                    $flashType = 'success';
+                }
+            } catch (PDOException $e) {
+                $flashMessage = 'Unable to reject complaint: ' . $e->getMessage();
+                $flashType = 'error';
+            }
+        }
+    } elseif ((string)($_POST['action'] ?? '') === 'update_complaint_status') {
+        $complaintId = (int)($_POST['complaint_id'] ?? 0);
+        $status = trim((string)($_POST['status'] ?? ''));
+        $remarks = trim((string)($_POST['remarks'] ?? ''));
+
+        $allowedStatuses = ['new', 'pending', 'under_review', 'flagged', 'resolved'];
+
+        if ($complaintId <= 0 || !in_array($status, $allowedStatuses, true)) {
+            $flashMessage = 'Invalid update request.';
+            $flashType = 'error';
+        } else {
+            try {
+                $verifyStmt = $pdo->prepare(
+                    'SELECT c.id, c.ticket_no, sp.user_id AS student_user_id
+                     FROM complaints c
+                     LEFT JOIN student_profiles sp ON sp.id = c.student_id
+                     WHERE c.id = :id
+                     LIMIT 1'
+                );
+                $verifyStmt->execute([':id' => $complaintId]);
+                $row = $verifyStmt->fetch();
+
+                if (!$row) {
+                    $flashMessage = 'Complaint not found.';
+                    $flashType = 'error';
+                } else {
+                    $updateStmt = $pdo->prepare(
+                        'UPDATE complaints
+                         SET status = :status
+                         WHERE id = :id'
+                    );
+                    $updateStmt->execute([
+                        ':status' => $status,
+                        ':id' => $complaintId,
+                    ]);
+
+                    if ($remarks !== '') {
+                        $replyStmt = $pdo->prepare(
+                            'INSERT INTO ticket_replies (ticket_type, ticket_id, sender_id, sender_role, message, is_read)
+                             VALUES (:ticket_type, :ticket_id, :sender_id, :sender_role, :message, :is_read)'
+                        );
+                        $replyStmt->execute([
+                            ':ticket_type' => 'complaint',
+                            ':ticket_id' => $complaintId,
+                            ':sender_id' => $adminId,
+                            ':sender_role' => 'admin',
+                            ':message' => $remarks,
+                            ':is_read' => 0,
+                        ]);
+                    }
+
+                    $studentUserId = (int)($row['student_user_id'] ?? 0);
+                    if ($studentUserId > 0) {
+                        $notifStmt = $pdo->prepare(
+                            'INSERT INTO notifications (user_id, type, message, ticket_type, ticket_id, is_read)
+                             VALUES (:user_id, :type, :message, :ticket_type, :ticket_id, :is_read)'
+                        );
+                        $notifStmt->execute([
+                            ':user_id' => $studentUserId,
+                            ':type' => 'complaint_update',
+                            ':message' => 'Your complaint ' . (string)$row['ticket_no'] . ' status is now ' . strtoupper(str_replace('_', ' ', $status)) . '.',
+                            ':ticket_type' => 'complaint',
+                            ':ticket_id' => $complaintId,
+                            ':is_read' => 0,
+                        ]);
+                    }
+
+                    $flashMessage = 'Complaint updated successfully.';
+                    $flashType = 'success';
+                }
+            } catch (PDOException $e) {
+                $flashMessage = 'Unable to update complaint.';
+                $flashType = 'error';
+            }
         }
     }
 }
@@ -144,6 +314,7 @@ $q = trim((string)($_GET['q'] ?? ''));
 $date = trim((string)($_GET['date'] ?? ''));
 $college = (int)($_GET['college'] ?? 0);
 $status = trim((string)($_GET['status'] ?? ''));
+$approvalStatus = trim((string)($_GET['approval_status'] ?? ''));
 
 $colleges = [];
 $complaints = [];
@@ -162,6 +333,9 @@ try {
             c.attachment,
             c.status,
             c.is_anonymous,
+            c.approval_status,
+            c.admin_notes,
+            c.admin_reviewed_at,
             COALESCE(cc.name, 'Uncategorized') AS category_name,
             COALESCE(col.code, col.name, 'N/A') AS college_code,
             sp.first_name,
@@ -194,7 +368,17 @@ try {
         $params[':status'] = $status;
     }
 
-    $sql .= ' ORDER BY c.created_at DESC';
+    if ($approvalStatus !== '') {
+        $sql .= ' AND c.approval_status = :approval_status';
+        $params[':approval_status'] = $approvalStatus;
+    }
+
+    // Default: show pending approvals first, then others
+    if ($approvalStatus === '') {
+        $sql .= ' ORDER BY c.approval_status = "pending" DESC, c.created_at DESC';
+    } else {
+        $sql .= ' ORDER BY c.created_at DESC';
+    }
 
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
@@ -205,12 +389,21 @@ try {
         $flashType = 'error';
     }
 }
+
+// Count pending approvals
+$pendingCount = 0;
+try {
+    $countStmt = $pdo->query("SELECT COUNT(*) as count FROM complaints WHERE approval_status = 'pending'");
+    $countRow = $countStmt->fetch();
+    $pendingCount = (int)($countRow['count'] ?? 0);
+} catch (PDOException $e) {
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>VOICE - Complaints</title>
+<title>VOICE - Complaints Management</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -237,7 +430,7 @@ body {
 }
 
 .dashboard-container {
-    max-width: 1200px;
+    max-width: 1400px;
     margin: 0 auto;
     width: 100%;
 }
@@ -247,12 +440,23 @@ body {
     justify-content: space-between;
     align-items: center;
     margin-bottom: 25px;
+    flex-wrap: wrap;
+    gap: 15px;
 }
 
 .page-header h2 {
     font-size: 24px;
     font-weight: 600;
     color: #333;
+}
+
+.pending-badge {
+    background: #fef3c7;
+    color: #d97706;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
 }
 
 .flash {
@@ -272,135 +476,6 @@ body {
     background: #fef2f2;
     border: 1px solid #fecaca;
     color: #991b1b;
-}
-
-.details-card {
-    background: #fff;
-    border: 1px solid #e5e7eb;
-    border-radius: 12px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.03);
-    padding: 18px;
-    margin-bottom: 18px;
-}
-
-.details-card h3 {
-    font-size: 16px;
-    margin-bottom: 8px;
-    color: #111827;
-}
-
-.details-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 8px 16px;
-    margin-bottom: 8px;
-    font-size: 13px;
-}
-
-.details-description {
-    font-size: 13px;
-    color: #374151;
-    margin-top: 8px;
-    white-space: pre-wrap;
-}
-
-.details-modal {
-    position: fixed;
-    inset: 0;
-    background: rgba(17, 24, 39, 0.45);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    z-index: 1200;
-    padding: 16px;
-}
-
-.details-modal.show {
-    display: flex;
-}
-
-.details-modal-card {
-    width: min(760px, 100%);
-    background: #fff;
-    border-radius: 14px;
-    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.2);
-    max-height: 90vh;
-    overflow: auto;
-}
-
-.details-modal-header {
-    padding: 16px 20px;
-    border-bottom: 1px solid #e5e7eb;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.details-modal-title {
-    font-size: 17px;
-    font-weight: 600;
-    color: #111827;
-}
-
-.details-modal-close {
-    border: none;
-    background: #f3f4f6;
-    color: #111827;
-    width: 34px;
-    height: 34px;
-    border-radius: 8px;
-    font-size: 18px;
-    cursor: pointer;
-}
-
-.details-modal-body {
-    padding: 18px 20px 22px;
-}
-
-.details-form-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 12px;
-}
-
-.details-field label {
-    display: block;
-    font-size: 11px;
-    color: #6b7280;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    margin-bottom: 4px;
-    font-weight: 600;
-}
-
-.details-value {
-    width: 100%;
-    border: 1px solid #e5e7eb;
-    background: #f9fafb;
-    border-radius: 8px;
-    padding: 9px 10px;
-    font-size: 13px;
-    color: #111827;
-    min-height: 38px;
-}
-
-.details-value.textarea {
-    min-height: 120px;
-    white-space: pre-wrap;
-}
-
-.details-attachment {
-    margin-top: 12px;
-}
-
-.details-attachment a {
-    color: #2563eb;
-    text-decoration: none;
-    font-size: 13px;
-}
-
-.details-attachment a:hover {
-    text-decoration: underline;
 }
 
 .controls-card {
@@ -428,7 +503,9 @@ body {
     background: #f4f6fb;
     padding: 8px 15px;
     border-radius: 8px;
-    width: 320px;
+    flex: 1;
+    min-width: 250px;
+    max-width: 400px;
     border: 1px solid #e5e7eb;
 }
 
@@ -463,7 +540,7 @@ body {
     font-size: 13px;
     color: #555;
     outline: none;
-    min-width: 150px;
+    min-width: 140px;
     height: 38px;
 }
 
@@ -473,7 +550,7 @@ body {
     gap: 5px;
     padding: 0 20px;
     height: 38px;
-    background: #4F8CFF;
+    background: #6d28d9;
     color: #fff;
     border: none;
     border-radius: 8px;
@@ -483,7 +560,7 @@ body {
     transition: 0.2s;
 }
 
-.btn-apply-filter:hover { background: #3b6fd1; }
+.btn-apply-filter:hover { background: #5d1fa0; }
 
 .btn-reset {
     height: 38px;
@@ -498,6 +575,8 @@ body {
     background: #fff;
 }
 
+.btn-reset:hover { background: #f3f4f6; }
+
 .table-card {
     background: #fff;
     padding: 25px;
@@ -507,7 +586,7 @@ body {
     overflow-x: auto;
 }
 
-table { width: 100%; border-collapse: collapse; min-width: 860px; }
+table { width: 100%; border-collapse: collapse; min-width: 1000px; }
 
 th {
     text-align: left;
@@ -534,42 +613,154 @@ tbody tr:hover { background-color: #fcfcfc; }
     border-radius: 20px;
     font-size: 11px;
     font-weight: 600;
+    display: inline-block;
 }
 
 .status-new      { background: #e0f2fe; color: #0284c7; }
 .status-pending  { background: #fef3c7; color: #d97706; }
 .status-resolved { background: #d1fae5; color: #059669; }
 
-.action-btns { display: flex; gap: 8px; align-items: center; }
+.approval-badge {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-block;
+}
+
+.approval-pending  { background: #fef3c7; color: #d97706; }
+.approval-approved { background: #d1fae5; color: #059669; }
+.approval-rejected { background: #fee2e2; color: #991b1b; }
+
+.action-btns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
 .btn-icon,
 .btn-form {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 30px;
-    height: 30px;
+    padding: 6px 10px;
     border-radius: 6px;
     color: #fff;
     text-decoration: none;
-    font-size: 16px;
+    font-size: 12px;
     transition: 0.2s;
     border: none;
     cursor: pointer;
 }
 
-.btn-view    { background: #4F8CFF; }
-.btn-view:hover    { background: #3b6fd1; }
-.btn-resolve { background: #10b981; }
-.btn-resolve:hover { background: #059669; }
-
-.action-inline-form { display: inline-flex; }
+.btn-view    { background: #6d28d9; }
+.btn-view:hover    { background: #5d1fa0; }
+.btn-approve { background: #10b981; }
+.btn-approve:hover { background: #059669; }
+.btn-reject  { background: #ef4444; }
+.btn-reject:hover { background: #dc2626; }
 
 .no-data {
     text-align: center;
     color: #6b7280;
     padding: 28px 0;
     font-size: 13px;
+}
+
+/* Modal Styles */
+.modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 24, 39, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1200;
+    padding: 16px;
+}
+
+.modal.show {
+    display: flex;
+}
+
+.modal-card {
+    width: min(600px, 100%);
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.2);
+    max-height: 90vh;
+    overflow: auto;
+}
+
+.modal-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: #111827;
+}
+
+.modal-close {
+    border: none;
+    background: #f3f4f6;
+    color: #111827;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+.modal-body {
+    padding: 18px 20px 22px;
+}
+
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; font-size: 13px; font-weight: 500; color: #374151; margin-bottom: 6px; }
+.form-input { width: 100%; padding: 9px 12px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 13px; }
+.form-input.textarea { resize: vertical; min-height: 100px; }
+.form-input:focus { outline: none; border-color: #6d28d9; box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.1); }
+
+.modal-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    justify-content: flex-end;
+}
+
+.btn-cancel {
+    padding: 9px 18px;
+    background: #f3f4f6;
+    color: #374151;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.btn-cancel:hover { background: #e5e7eb; }
+
+.btn-submit {
+    padding: 9px 18px;
+    background: #6d28d9;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.btn-submit:hover { background: #5d1fa0; }
+
+.btn-reject-submit {
+    background: #ef4444;
+}
+
+.btn-reject-submit:hover {
+    background: #dc2626;
 }
 
 @media (max-width: 768px) {
@@ -581,6 +772,11 @@ tbody tr:hover { background-color: #fcfcfc; }
 
     .search-box {
         width: 100%;
+        max-width: 100%;
+    }
+
+    table {
+        min-width: 700px;
     }
 }
 </style>
@@ -593,7 +789,14 @@ tbody tr:hover { background-color: #fcfcfc; }
 <div class="main">
     <div class="dashboard-container">
         <div class="page-header">
-            <h2>Complaints Management</h2>
+            <div>
+                <h2>Complaints Management</h2>
+            </div>
+            <?php if ($pendingCount > 0): ?>
+                <div class="pending-badge">
+                    <i class='bx bx-bell'></i> <?php echo $pendingCount; ?> Pending Approval
+                </div>
+            <?php endif; ?>
         </div>
 
         <?php if ($flashMessage !== ''): ?>
@@ -606,7 +809,7 @@ tbody tr:hover { background-color: #fcfcfc; }
             <div class="controls-top">
                 <div class="search-box">
                     <i class='bx bx-search'></i>
-                    <input type="text" name="q" value="<?php echo e($q); ?>" placeholder="Search Ticket, Student Name, Subject...">
+                    <input type="text" name="q" value="<?php echo e($q); ?>" placeholder="Search Ticket, Student, Subject...">
                 </div>
             </div>
 
@@ -629,14 +832,12 @@ tbody tr:hover { background-color: #fcfcfc; }
                     </select>
                 </div>
                 <div class="filter-group">
-                    <label>Status</label>
-                    <select name="status" class="filter-select">
+                    <label>Approval Status</label>
+                    <select name="approval_status" class="filter-select">
                         <option value="">All Statuses</option>
-                        <option value="new" <?php echo $status === 'new' ? 'selected' : ''; ?>>New</option>
-                        <option value="pending" <?php echo $status === 'pending' ? 'selected' : ''; ?>>Pending</option>
-                        <option value="under_review" <?php echo $status === 'under_review' ? 'selected' : ''; ?>>Under Review</option>
-                        <option value="flagged" <?php echo $status === 'flagged' ? 'selected' : ''; ?>>Flagged</option>
-                        <option value="resolved" <?php echo $status === 'resolved' ? 'selected' : ''; ?>>Resolved</option>
+                        <option value="pending" <?php echo $approvalStatus === 'pending' ? 'selected' : ''; ?>>Pending Approval</option>
+                        <option value="approved" <?php echo $approvalStatus === 'approved' ? 'selected' : ''; ?>>Approved</option>
+                        <option value="rejected" <?php echo $approvalStatus === 'rejected' ? 'selected' : ''; ?>>Rejected</option>
                     </select>
                 </div>
                 <button class="btn-apply-filter" type="submit"><i class='bx bx-filter-alt'></i> Apply Filter</button>
@@ -649,11 +850,11 @@ tbody tr:hover { background-color: #fcfcfc; }
                 <thead>
                     <tr>
                         <th>Ticket #</th>
-                        <th>Student Name</th>
+                        <th>Student</th>
                         <th>College</th>
                         <th>Category</th>
-                        <th>Date Submitted</th>
-                        <th>Status</th>
+                        <th>Submitted</th>
+                        <th>Approval Status</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
@@ -682,44 +883,22 @@ tbody tr:hover { background-color: #fcfcfc; }
                                 <td><?php echo e((string)$row['category_name']); ?></td>
                                 <td><?php echo e(date('M d, Y', strtotime((string)$row['created_at']))); ?></td>
                                 <td>
-                                    <span class="status-badge <?php echo complaint_status_badge((string)$row['status']); ?>">
-                                        <?php echo e(ucwords(str_replace('_', ' ', (string)$row['status']))); ?>
+                                    <span class="approval-badge <?php echo approval_badge((string)$row['approval_status']); ?>">
+                                        <?php echo e(ucfirst((string)$row['approval_status'])); ?>
                                     </span>
                                 </td>
                                 <td>
                                     <div class="action-btns">
-                                        <?php
-                                            $rowDisplayName = 'Anonymous Student';
-                                            if ((int)$row['is_anonymous'] !== 1) {
-                                                $rowDisplayName = trim((string)$row['first_name'] . ' ' . (string)$row['last_name']);
-                                                if ($rowDisplayName === '') {
-                                                    $rowDisplayName = 'Student';
-                                                }
-                                            }
-                                        ?>
-                                        <button
-                                            type="button"
-                                            class="btn-icon btn-view js-view-details"
-                                            title="View Details"
-                                            data-ticket="<?php echo e((string)$row['ticket_no']); ?>"
-                                            data-student="<?php echo e($rowDisplayName); ?>"
-                                            data-college="<?php echo e((string)$row['college_code']); ?>"
-                                            data-category="<?php echo e((string)$row['category_name']); ?>"
-                                            data-status="<?php echo e(ucwords(str_replace('_', ' ', (string)$row['status']))); ?>"
-                                            data-date="<?php echo e(date('M d, Y h:i A', strtotime((string)$row['created_at']))); ?>"
-                                            data-subject="<?php echo e((string)$row['subject']); ?>"
-                                            data-description="<?php echo e((string)$row['description']); ?>"
-                                            data-attachment="<?php echo !empty($row['attachment']) ? e('../' . (string)$row['attachment']) : ''; ?>"
-                                        ><i class='bx bx-show'></i></button>
-                                        <?php if ((string)$row['status'] !== 'resolved'): ?>
-                                            <form method="POST" class="action-inline-form">
-                                                <input type="hidden" name="csrf_token" value="<?php echo e((string)$_SESSION['csrf_token']); ?>">
-                                                <input type="hidden" name="action" value="update_complaint_status">
-                                                <input type="hidden" name="complaint_id" value="<?php echo (int)$row['id']; ?>">
-                                                <input type="hidden" name="status" value="resolved">
-                                                <input type="hidden" name="remarks" value="Resolved by admin.">
-                                                <button type="submit" class="btn-form btn-resolve" title="Mark Resolved"><i class='bx bx-check'></i></button>
-                                            </form>
+                                        <button class="btn-icon btn-view" onclick="viewComplaint(<?php echo (int)$row['id']; ?>, '<?php echo e((string)$row['ticket_no']); ?>', '<?php echo e((string)$row['subject']); ?>', '<?php echo e((string)$row['description']); ?>', '<?php echo e((string)$row['attachment']); ?>', '<?php echo e((string)$row['approval_status']); ?>')">
+                                            <i class='bx bx-show'></i> View
+                                        </button>
+                                        <?php if ((string)$row['approval_status'] === 'pending'): ?>
+                                            <button class="btn-icon btn-approve" onclick="openApproveModal(<?php echo (int)$row['id']; ?>, '<?php echo e((string)$row['ticket_no']); ?>')">
+                                                <i class='bx bx-check'></i> Approve
+                                            </button>
+                                            <button class="btn-icon btn-reject" onclick="openRejectModal(<?php echo (int)$row['id']; ?>, '<?php echo e((string)$row['ticket_no']); ?>')">
+                                                <i class='bx bx-x'></i> Reject
+                                            </button>
                                         <?php endif; ?>
                                     </div>
                                 </td>
@@ -729,95 +908,147 @@ tbody tr:hover { background-color: #fcfcfc; }
                 </tbody>
             </table>
         </div>
-
     </div>
 </div>
 
-<div class="details-modal" id="detailsModal" aria-hidden="true">
-    <div class="details-modal-card" role="dialog" aria-modal="true" aria-labelledby="detailsModalTitle">
-        <div class="details-modal-header">
-            <div class="details-modal-title" id="detailsModalTitle">Complaint Details</div>
-            <button class="details-modal-close" id="detailsModalClose" type="button">&times;</button>
+<!-- View Complaint Modal -->
+<div id="viewModal" class="modal">
+    <div class="modal-card">
+        <div class="modal-header">
+            <div class="modal-title">Complaint Details</div>
+            <button class="modal-close" onclick="closeModal('viewModal')">✕</button>
         </div>
-        <div class="details-modal-body">
-            <div class="details-form-grid">
-                <div class="details-field"><label>Ticket #</label><div class="details-value" id="modalTicket"></div></div>
-                <div class="details-field"><label>Status</label><div class="details-value" id="modalStatus"></div></div>
-                <div class="details-field"><label>Student</label><div class="details-value" id="modalStudent"></div></div>
-                <div class="details-field"><label>College</label><div class="details-value" id="modalCollege"></div></div>
-                <div class="details-field"><label>Category</label><div class="details-value" id="modalCategory"></div></div>
-                <div class="details-field"><label>Date Submitted</label><div class="details-value" id="modalDate"></div></div>
-                <div class="details-field" style="grid-column: 1 / -1;"><label>Subject</label><div class="details-value" id="modalSubject"></div></div>
-                <div class="details-field" style="grid-column: 1 / -1;"><label>Description</label><div class="details-value textarea" id="modalDescription"></div></div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>Ticket Number</label>
+                <input type="text" class="form-input" id="viewTicketNo" readonly>
             </div>
-            <div class="details-attachment" id="modalAttachmentWrap" style="display:none;">
-                <a id="modalAttachment" href="#" target="_blank" rel="noopener">View Attachment</a>
+            <div class="form-group">
+                <label>Subject</label>
+                <input type="text" class="form-input" id="viewSubject" readonly>
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea class="form-input textarea" id="viewDescription" readonly></textarea>
+            </div>
+            <div class="form-group" id="attachmentGroup" style="display:none;">
+                <label>Attachment</label>
+                <a id="attachmentLink" target="_blank" style="color: #4F8CFF; text-decoration: none;">Download</a>
             </div>
         </div>
+    </div>
+</div>
+
+<!-- Approve Modal -->
+<div id="approveModal" class="modal">
+    <div class="modal-card">
+        <div class="modal-header">
+            <div class="modal-title">Approve Complaint</div>
+            <button class="modal-close" onclick="closeModal('approveModal')">✕</button>
+        </div>
+        <form method="POST">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Ticket Number</label>
+                    <input type="text" class="form-input" id="approveTicketNo" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Admin Notes (Optional)</label>
+                    <textarea class="form-input textarea" name="admin_notes" placeholder="Add any notes or comments about this complaint..."></textarea>
+                </div>
+            </div>
+            <div class="modal-body" style="border-top: 1px solid #e5e7eb; padding-top: 0;">
+                <p style="font-size: 12px; color: #6b7280; margin-bottom: 12px;">
+                    ✓ This complaint will be approved<br>
+                    ✓ It will be visible to students<br>
+                    ✓ Deans will be notified for review
+                </p>
+                <div class="modal-buttons">
+                    <button type="button" class="btn-cancel" onclick="closeModal('approveModal')">Cancel</button>
+<button type="submit" class="btn-submit">                </div>
+            </div>
+            <input type="hidden" name="action" value="approve_complaint">
+    <input type="hidden" name="complaint_id" id="approveComplaintId">
+    <input type="hidden" name="csrf_token" value="...">
+        </form>
+    </div>
+</div>
+
+<!-- Reject Modal -->
+<div id="rejectModal" class="modal">
+    <div class="modal-card">
+        <div class="modal-header">
+            <div class="modal-title">Reject Complaint</div>
+            <button class="modal-close" onclick="closeModal('rejectModal')">✕</button>
+        </div>
+        <form method="POST" ">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Ticket Number</label>
+                    <input type="text" class="form-input" id="rejectTicketNo" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Rejection Reason <span style="color: #ef4444;">*</span></label>
+                    <textarea class="form-input textarea" name="rejection_reason" placeholder="Explain why this complaint is being rejected..." required></textarea>
+                </div>
+            </div>
+            <div class="modal-body" style="border-top: 1px solid #e5e7eb; padding-top: 0;">
+                <p style="font-size: 12px; color: #6b7280; margin-bottom: 12px;">
+                    ✓ The student will be notified of rejection<br>
+                    ✓ The reason will be shared with them<br>
+                    ✓ Complaint will not be visible to others
+                </p>
+                <div class="modal-buttons">
+                    <button type="button" class="btn-cancel" onclick="closeModal('rejectModal')">Cancel</button>
+                    <button type="submit" class="btn-submit btn-reject-submit" name="action" value="reject_complaint" formmethod="POST">Reject</button>
+                </div>
+            </div>
+            <input type="hidden" name="action" value="approve_complaint">
+    <input type="hidden" name="complaint_id" id="approveComplaintId">
+    <input type="hidden" name="csrf_token" value="...">
+        </form>
     </div>
 </div>
 
 <script>
-const detailsModal = document.getElementById('detailsModal');
-const detailsModalClose = document.getElementById('detailsModalClose');
+function viewComplaint(id, ticketNo, subject, description, attachment, approvalStatus) {
+    document.getElementById('viewTicketNo').value = ticketNo;
+    document.getElementById('viewSubject').value = subject;
+    document.getElementById('viewDescription').value = description;
 
-function setModalValue(id, value) {
-    const el = document.getElementById(id);
-    if (el) {
-        el.textContent = value || '-';
-    }
-}
-
-function openDetailsModal(button) {
-    setModalValue('modalTicket', button.dataset.ticket || '');
-    setModalValue('modalStatus', button.dataset.status || '');
-    setModalValue('modalStudent', button.dataset.student || '');
-    setModalValue('modalCollege', button.dataset.college || '');
-    setModalValue('modalCategory', button.dataset.category || '');
-    setModalValue('modalDate', button.dataset.date || '');
-    setModalValue('modalSubject', button.dataset.subject || '');
-    setModalValue('modalDescription', button.dataset.description || '');
-
-    const attachmentWrap = document.getElementById('modalAttachmentWrap');
-    const attachmentLink = document.getElementById('modalAttachment');
-    const attachment = button.dataset.attachment || '';
     if (attachment) {
-        attachmentLink.href = attachment;
-        attachmentWrap.style.display = 'block';
+        document.getElementById('attachmentGroup').style.display = 'block';
+        document.getElementById('attachmentLink').href = attachment;
+        document.getElementById('attachmentLink').textContent = 'View Attachment';
     } else {
-        attachmentLink.href = '#';
-        attachmentWrap.style.display = 'none';
+        document.getElementById('attachmentGroup').style.display = 'none';
     }
 
-    detailsModal.classList.add('show');
-    detailsModal.setAttribute('aria-hidden', 'false');
+    document.getElementById('viewModal').classList.add('show');
 }
 
-function closeDetailsModal() {
-    detailsModal.classList.remove('show');
-    detailsModal.setAttribute('aria-hidden', 'true');
+function openApproveModal(id, ticketNo) {
+    document.getElementById('approveComplaintId').value = id;
+    document.getElementById('approveTicketNo').value = ticketNo;
+    document.getElementById('approveModal').classList.add('show');
 }
 
-document.querySelectorAll('.js-view-details').forEach((btn) => {
-    btn.addEventListener('click', () => openDetailsModal(btn));
-});
-
-if (detailsModalClose) {
-    detailsModalClose.addEventListener('click', closeDetailsModal);
+function openRejectModal(id, ticketNo) {
+    document.getElementById('rejectComplaintId').value = id;
+    document.getElementById('rejectTicketNo').value = ticketNo;
+    document.getElementById('rejectModal').classList.add('show');
 }
 
-if (detailsModal) {
-    detailsModal.addEventListener('click', (event) => {
-        if (event.target === detailsModal) {
-            closeDetailsModal();
+function closeModal(modalId) {
+    document.getElementById(modalId).classList.remove('show');
+}
+
+document.querySelectorAll('.modal').forEach(modal => {
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            modal.classList.remove('show');
         }
     });
-}
-
-window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && detailsModal && detailsModal.classList.contains('show')) {
-        closeDetailsModal();
-    }
 });
 </script>
 

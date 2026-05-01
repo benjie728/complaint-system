@@ -135,10 +135,11 @@ try {
             sp.year_level
          FROM complaints c
          LEFT JOIN complaint_categories cc ON cc.id = c.category_id
-         LEFT JOIN student_profiles sp ON sp.id = c.student_id";
+         LEFT JOIN student_profiles sp ON sp.id = c.student_id
+         WHERE c.approval_status = 'approved'";
 
     if ($deanCollegeId !== null) {
-        $sql .= ' WHERE c.college_id = :college_id';
+        $sql .= ' AND c.college_id = :college_id';
     }
 
     $sql .= ' ORDER BY c.created_at DESC';
@@ -295,7 +296,7 @@ tbody tr:hover td { background: #f9fafb; }
 
 .btn-manage {
     padding: 8px 15px;
-    background: #4F8CFF;
+    background: #6d28d9;
     color: white;
     border: none;
     border-radius: 6px;
@@ -309,7 +310,7 @@ tbody tr:hover td { background: #f9fafb; }
     gap: 5px;
 }
 
-.btn-manage:hover { background: #3b6fd1; }
+.btn-manage:hover { background: #5d1fa0; }
 
 /* ===== MODAL ===== */
 .modal-overlay {
@@ -404,7 +405,7 @@ tbody tr:hover td { background: #f9fafb; }
     transition: 0.2s;
 }
 
-.form-control:focus { border-color: #4F8CFF; }
+.form-control:focus { border-color: #6d28d9; }
 textarea.form-control { resize: vertical; min-height: 100px; }
 
 .escalate-box {
@@ -446,7 +447,7 @@ textarea.form-control { resize: vertical; min-height: 100px; }
 
 .btn-save {
     padding: 10px 20px;
-    background: #4F8CFF;
+    background: #6d28d9;
     border: none;
     border-radius: 6px;
     color: #fff;
@@ -458,7 +459,7 @@ textarea.form-control { resize: vertical; min-height: 100px; }
     gap: 6px;
 }
 
-.btn-save:hover { background: #3b6fd1; }
+.btn-save:hover { background: #5d1fa0; }
 
 .flash-msg {
     margin-bottom: 16px;

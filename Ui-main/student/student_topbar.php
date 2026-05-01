@@ -102,8 +102,8 @@ if (isset($_SESSION['user_id'])) {
     align-items: center;
     gap: 20px;
     padding: 12px 25px;
-    background: #4F8CFF;
-    box-shadow: 0 2px 10px rgba(79,140,255,0.3);
+    background: #6d28d9;
+    box-shadow: 0 2px 10px rgba(109,40,217,0.3);
 }
 
 .menu-toggle {
@@ -182,7 +182,7 @@ if (isset($_SESSION['user_id'])) {
 .profile-dropdown button {
     width: 100%;
     padding: 10px 20px;
-    background: #4F8CFF;
+    background: #6d28d9;
     border: none;
     color: #fff;
     font-weight: 500;
@@ -192,7 +192,7 @@ if (isset($_SESSION['user_id'])) {
 }
 
 .profile-dropdown button:hover {
-    background: #3b6fd1;
+    background: #5d1fa0;
 }
 
 /* ===== NOTIFICATION CARD (Facebook Style) ===== */
@@ -221,7 +221,7 @@ if (isset($_SESSION['user_id'])) {
     font-weight: 600;
     padding: 2px 5px;
     border-radius: 50px;
-    border: 2px solid #4F8CFF;
+    border: 2px solid #6d28d9;
 }
 
 .notification-dropdown {
@@ -256,7 +256,7 @@ if (isset($_SESSION['user_id'])) {
 
 .notif-header a {
     font-size: 13px;
-    color: #4F8CFF;
+    color: #6d28d9;
     text-decoration: none;
     font-weight: 500;
 }
@@ -297,7 +297,7 @@ if (isset($_SESSION['user_id'])) {
 
 /* Unread State */
 .notification-item.unread {
-    background: #f3f8ff;
+    background: #f5f3f7;
 }
 .notification-item.unread::after {
     content: '';
@@ -307,7 +307,7 @@ if (isset($_SESSION['user_id'])) {
     transform: translateY(-50%);
     width: 10px;
     height: 10px;
-    background-color: #4F8CFF;
+    background-color: #ffc107;
     border-radius: 50%;
 }
 
@@ -364,7 +364,7 @@ if (isset($_SESSION['user_id'])) {
 }
 
 .notif-footer a {
-    color: #4F8CFF;
+    color: #6d28d9;
     font-size: 14px;
     font-weight: 600;
     text-decoration: none;
