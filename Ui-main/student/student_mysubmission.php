@@ -32,7 +32,7 @@ if (!isset($_SESSION['user_id']) || (string)($_SESSION['role'] ?? '') !== 'stude
                 SELECT
                     c.ticket_no AS ticket_no,
                     'complaint' AS type,
-                    c.subject AS subject,
+                    c.act_complained_of AS subject,
                     COALESCE(cc.name, 'Uncategorized') AS category_name,
                     c.created_at AS submitted_at,
                     c.status AS raw_status

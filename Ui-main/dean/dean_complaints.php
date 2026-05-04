@@ -124,9 +124,22 @@ try {
             c.id,
             c.ticket_no,
             c.created_at,
-            c.subject,
-            c.description,
-            c.attachment,
+            c.complainant_name,
+            c.complainant_address,
+            c.complainant_sex,
+            c.complainant_age,
+            c.complainant_civil_status,
+            c.complainant_contact_details,
+            c.person_complained_of,
+            c.date_of_incident,
+            c.time_of_incident,
+            c.place_of_incident,
+            c.act_complained_of,
+            c.narrative_report,
+            c.proof_of_complaint,
+            c.desired_outcome,
+            c.attachments,
+            c.signature,
             c.status,
             c.is_anonymous,
             COALESCE(cc.name, 'Uncategorized') AS category_name,
@@ -569,14 +582,14 @@ textarea.form-control { resize: vertical; min-height: 100px; }
                                 $submitter = ((int)$row['is_anonymous'] === 1)
                                     ? 'Anonymous Student'
                                     : trim((string)$row['first_name'] . ' ' . (string)$row['last_name']) . ((string)$row['year_level'] !== '' ? ' (' . (int)$row['year_level'] . 'th Year)' : '');
-                                $description = trim((string)$row['description']) !== '' ? (string)$row['description'] : 'No description provided.';
-                                $attachment = trim((string)$row['attachment']) !== '' ? (string)$row['attachment'] : '';
+                                $description = trim((string)$row['narrative_report']) !== '' ? (string)$row['narrative_report'] : 'No description provided.';
+                                $attachment = trim((string)$row['attachments']) !== '' ? (string)$row['attachments'] : '';
                             ?>
                             <tr>
                                 <td><strong><?php echo e((string)$row['ticket_no']); ?></strong></td>
                                 <td><?php echo e(date('M d, Y', strtotime((string)$row['created_at']))); ?></td>
                                 <td>
-                                    <div class="subject-text"><?php echo e((string)$row['subject']); ?></div>
+                                    <div class="subject-text"><?php echo e((string)$row['act_complained_of']); ?></div>
                                     <div class="small-text"><?php echo e($submitter); ?></div>
                                 </td>
                                 <td><?php echo e((string)$row['category_name']); ?></td>
@@ -587,12 +600,24 @@ textarea.form-control { resize: vertical; min-height: 100px; }
                                         onclick="openModal(this)"
                                         data-id="<?php echo (int)$row['id']; ?>"
                                         data-ticket="<?php echo e((string)$row['ticket_no']); ?>"
-                                        data-subject="<?php echo e((string)$row['subject']); ?>"
+                                        data-complainant="<?php echo e((string)$row['complainant_name']); ?>"
+                                        data-complainant-address="<?php echo e((string)$row['complainant_address']); ?>"
+                                        data-complainant-sex="<?php echo e((string)$row['complainant_sex']); ?>"
+                                        data-complainant-age="<?php echo e((string)$row['complainant_age']); ?>"
+                                        data-complainant-civil-status="<?php echo e((string)$row['complainant_civil_status']); ?>"
+                                        data-complainant-contact="<?php echo e((string)$row['complainant_contact_details']); ?>"
+                                        data-person-complained="<?php echo e((string)$row['person_complained_of']); ?>"
+                                        data-date-incident="<?php echo e((string)$row['date_of_incident']); ?>"
+                                        data-time-incident="<?php echo e((string)$row['time_of_incident']); ?>"
+                                        data-place-incident="<?php echo e((string)$row['place_of_incident']); ?>"
+                                        data-act-complained="<?php echo e((string)$row['act_complained_of']); ?>"
+                                        data-narrative="<?php echo e((string)$row['narrative_report']); ?>"
+                                        data-proof="<?php echo e((string)$row['proof_of_complaint']); ?>"
+                                        data-desired-outcome="<?php echo e((string)$row['desired_outcome']); ?>"
+                                        data-signature="<?php echo e((string)$row['signature']); ?>"
                                         data-category="<?php echo e((string)$row['category_name']); ?>"
                                         data-status="<?php echo e((string)$row['status']); ?>"
                                         data-submitter="<?php echo e($submitter); ?>"
-                                        data-description="<?php echo e($description); ?>"
-                                        data-attachment="<?php echo e($attachment); ?>"
                                     ><i class='bx bx-edit-alt'></i> Manage</button>
                                 </td>
                             </tr>
@@ -615,25 +640,104 @@ textarea.form-control { resize: vertical; min-height: 100px; }
         <div class="modal-body">
             <div>
                 <h4 style="margin-bottom: 15px; color: #1e3a8a; font-size: 15px;">Complaint Details</h4>
+                
+                <fieldset style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; margin: 15px 0;">
+                    <legend style="font-weight: 600; color: #333; padding: 0 10px; font-size: 13px;">Complainant Information</legend>
+                    <div class="detail-group">
+                        <label>Name</label>
+                        <p id="modalComplainant">N/A</p>
+                    </div>
+                    <div class="detail-group">
+                        <label>Address</label>
+                        <p id="modalComplainantAddress">N/A</p>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div class="detail-group">
+                            <label>Sex</label>
+                            <p id="modalComplainantSex">N/A</p>
+                        </div>
+                        <div class="detail-group">
+                            <label>Age</label>
+                            <p id="modalComplainantAge">N/A</p>
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div class="detail-group">
+                            <label>Civil Status</label>
+                            <p id="modalComplainantCivilStatus">N/A</p>
+                        </div>
+                        <div class="detail-group">
+                            <label>Contact Details</label>
+                            <p id="modalComplainantContact">N/A</p>
+                        </div>
+                    </div>
+                </fieldset>
+                
+                <fieldset style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; margin: 15px 0;">
+                    <legend style="font-weight: 600; color: #333; padding: 0 10px; font-size: 13px;">Person/Office Complained Of</legend>
+                    <div class="detail-group">
+                        <label>Name</label>
+                        <p id="modalPersonComplained">N/A</p>
+                    </div>
+                </fieldset>
+                
+                <fieldset style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; margin: 15px 0;">
+                    <legend style="font-weight: 600; color: #333; padding: 0 10px; font-size: 13px;">Incident Details</legend>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px;">
+                        <div class="detail-group">
+                            <label>Date of Incident</label>
+                            <p id="modalDateIncident">N/A</p>
+                        </div>
+                        <div class="detail-group">
+                            <label>Time of Incident</label>
+                            <p id="modalTimeIncident">N/A</p>
+                        </div>
+                        <div class="detail-group">
+                            <label>Place of Incident</label>
+                            <p id="modalPlaceIncident">N/A</p>
+                        </div>
+                    </div>
+                    <div class="detail-group">
+                        <label>Category</label>
+                        <p id="modalCategory">Academic</p>
+                    </div>
+                    <div class="detail-group">
+                        <label>Act/s Complained Of</label>
+                        <p id="modalActComplained" style="height: 80px; overflow-y: auto;">No information available.</p>
+                    </div>
+                    <div class="detail-group">
+                        <label>Narrative Report</label>
+                        <p id="modalNarrative" style="height: 100px; overflow-y: auto;">No narrative available.</p>
+                    </div>
+                </fieldset>
+                
+                <fieldset style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; margin: 15px 0;">
+                    <legend style="font-weight: 600; color: #333; padding: 0 10px; font-size: 13px;">Proof of Complaint</legend>
+                    <div class="detail-group">
+                        <label>Documents/Evidence/Witnesses</label>
+                        <p id="modalProof" style="height: 60px; overflow-y: auto;">No proof provided.</p>
+                    </div>
+                </fieldset>
+                
+                <fieldset style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; margin: 15px 0;">
+                    <legend style="font-weight: 600; color: #333; padding: 0 10px; font-size: 13px;">Complaint Outcome</legend>
+                    <div class="detail-group">
+                        <label>Desired Outcome</label>
+                        <p id="modalDesiredOutcome" style="height: 80px; overflow-y: auto;">No outcome specified.</p>
+                    </div>
+                </fieldset>
+                
+                <fieldset style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; margin: 15px 0;">
+                    <legend style="font-weight: 600; color: #333; padding: 0 10px; font-size: 13px;">Signature</legend>
+                    <div class="detail-group">
+                        <label>Signature/Name of Complainant</label>
+                        <p id="modalSignature">N/A</p>
+                    </div>
+                </fieldset>
+                
                 <div class="detail-group">
                     <label>Submitted By</label>
                     <p id="modalSubmitter">Anonymous</p>
-                </div>
-                <div class="detail-group">
-                    <label>Subject</label>
-                    <p id="modalSubject">Subject Title Here</p>
-                </div>
-                <div class="detail-group">
-                    <label>Category</label>
-                    <p id="modalCategory">Academic</p>
-                </div>
-                <div class="detail-group">
-                    <label>Full Description</label>
-                    <p id="modalDescription" style="height: 100px; overflow-y: auto;">No description available.</p>
-                </div>
-                <div class="detail-group">
-                    <label>Attachments</label>
-                    <p id="modalAttachment" style="color: #4F8CFF; cursor: pointer; text-decoration: underline;"><i class='bx bx-link-alt'></i> No attachment</p>
                 </div>
             </div>
             <div>
@@ -672,18 +776,23 @@ textarea.form-control { resize: vertical; min-height: 100px; }
 <script>
 function openModal(button) {
     document.getElementById('modalTitle').innerText = 'Update Complaint #' + button.dataset.ticket;
-    document.getElementById('modalSubject').innerText = button.dataset.subject;
+    document.getElementById('modalComplainant').innerText = button.dataset.complainant || 'N/A';
+    document.getElementById('modalComplainantAddress').innerText = button.dataset.complainantAddress || 'N/A';
+    document.getElementById('modalComplainantSex').innerText = button.dataset.complainantSex || 'N/A';
+    document.getElementById('modalComplainantAge').innerText = button.dataset.complainantAge || 'N/A';
+    document.getElementById('modalComplainantCivilStatus').innerText = button.dataset.complainantCivilStatus || 'N/A';
+    document.getElementById('modalComplainantContact').innerText = button.dataset.complainantContact || 'N/A';
+    document.getElementById('modalPersonComplained').innerText = button.dataset.personComplained || 'N/A';
     document.getElementById('modalCategory').innerText = button.dataset.category;
+    document.getElementById('modalDateIncident').innerText = button.dataset.dateIncident || 'N/A';
+    document.getElementById('modalTimeIncident').innerText = button.dataset.timeIncident || 'N/A';
+    document.getElementById('modalPlaceIncident').innerText = button.dataset.placeIncident || 'N/A';
+    document.getElementById('modalActComplained').innerText = button.dataset.actComplained || 'No information available.';
+    document.getElementById('modalNarrative').innerText = button.dataset.narrative || 'No narrative available.';
+    document.getElementById('modalProof').innerText = button.dataset.proof || 'No proof provided.';
+    document.getElementById('modalDesiredOutcome').innerText = button.dataset.desiredOutcome || 'No outcome specified.';
+    document.getElementById('modalSignature').innerText = button.dataset.signature || 'N/A';
     document.getElementById('modalSubmitter').innerText = button.dataset.submitter;
-    document.getElementById('modalDescription').innerText = button.dataset.description;
-
-    const attachment = button.dataset.attachment || '';
-    const attEl = document.getElementById('modalAttachment');
-    if (attachment) {
-        attEl.innerHTML = "<i class='bx bx-link-alt'></i> " + attachment;
-    } else {
-        attEl.innerHTML = "<i class='bx bx-link-alt'></i> No attachment";
-    }
 
     document.getElementById('modalComplaintId').value = button.dataset.id;
     document.getElementById('statusSelect').value = button.dataset.status;

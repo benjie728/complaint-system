@@ -105,12 +105,43 @@ if (!isset($_SESSION['user_id']) || (string)($_SESSION['role'] ?? '') !== 'stude
     back_with_message('error', 'Please log in as student first.');
 }
 
-$subject = trim((string)($_POST['subject'] ?? ''));
-$description = trim((string)($_POST['description'] ?? ''));
+// Complainant Information
+$complainantName = trim((string)($_POST['complainant_name'] ?? ''));
+$complainantAddress = trim((string)($_POST['complainant_address'] ?? ''));
+$complainantSex = trim((string)($_POST['complainant_sex'] ?? ''));
+$complainantAge = !empty($_POST['complainant_age']) ? (int)$_POST['complainant_age'] : null;
+$complainantCivilStatus = trim((string)($_POST['complainant_civil_status'] ?? ''));
+$complainantContactDetails = trim((string)($_POST['complainant_contact_details'] ?? ''));
+
+// Person Complained Of
+$personComplainedOf = trim((string)($_POST['person_complained_of'] ?? ''));
+
+// Incident Details
+$dateOfIncident = trim((string)($_POST['date_of_incident'] ?? ''));
+$placeOfIncident = trim((string)($_POST['place_of_incident'] ?? ''));
+$timeOfIncident = trim((string)($_POST['time_of_incident'] ?? ''));
+$actComplainedOf = trim((string)($_POST['act_complained_of'] ?? ''));
+$narrativeReport = trim((string)($_POST['narrative_report'] ?? ''));
+
+// Evidence & Outcome
+$proofOfComplaint = trim((string)($_POST['proof_of_complaint'] ?? ''));
+$desiredOutcome = trim((string)($_POST['desired_outcome'] ?? ''));
+$signature = trim((string)($_POST['signature'] ?? ''));
+$signatureDate = trim((string)($_POST['signature_date'] ?? ''));
+
+// Agreement
+$termsAccepted = isset($_POST['terms_agreement_accepted']) ? 1 : 0;
+
+// Other
 $categoryInput = trim((string)($_POST['category'] ?? ''));
 $isAnonymous = isset($_POST['is_anonymous']) ? 1 : 0;
 
-if ($subject === '' || $description === '' || $categoryInput === '') {
+// Validate required fields
+if ($complainantName === '' || $complainantAddress === '' || $complainantSex === '' || 
+    $complainantCivilStatus === '' || $complainantContactDetails === '' || 
+    $personComplainedOf === '' || $dateOfIncident === '' || $placeOfIncident === '' || 
+    $actComplainedOf === '' || $narrativeReport === '' || $desiredOutcome === '' || 
+    $categoryInput === '' || $termsAccepted === 0) {
     back_with_message('error', 'Please complete all required fields.');
 }
 
@@ -136,7 +167,7 @@ try {
         back_with_message('error', 'Student profile not found.');
     }
 
-    $attachment = handle_upload($_FILES['evidence_photo'] ?? [], 'complaints');
+    $attachment = null; // File attachments are optional in this version
     $categoryId = resolve_category_id($pdo, 'complaint_categories', $categoryInput, $categoryAliases);
     $ticketNo = create_ticket_no($pdo, 'complaints', 'VOX-C');
 
@@ -146,27 +177,53 @@ try {
             student_id,
             college_id,
             category_id,
-            subject,
-            description,
-            attachment,
+            complainant_name,
+            complainant_address,
+            complainant_sex,
+            complainant_age,
+            complainant_civil_status,
+            complainant_contact_details,
+            person_complained_of,
+            date_of_incident,
+            place_of_incident,
+            time_of_incident,
+            act_complained_of,
+            narrative_report,
+            proof_of_complaint,
+            attachments,
+            desired_outcome,
+            signature,
+            terms_agreement_accepted,
             is_anonymous,
             status,
-            is_escalated,
             approval_status,
-            visibility_status
+            created_at
         ) VALUES (
             :ticket_no,
             :student_id,
             :college_id,
             :category_id,
-            :subject,
-            :description,
-            :attachment,
+            :complainant_name,
+            :complainant_address,
+            :complainant_sex,
+            :complainant_age,
+            :complainant_civil_status,
+            :complainant_contact_details,
+            :person_complained_of,
+            :date_of_incident,
+            :place_of_incident,
+            :time_of_incident,
+            :act_complained_of,
+            :narrative_report,
+            :proof_of_complaint,
+            :attachments,
+            :desired_outcome,
+            :signature,
+            :terms_agreement_accepted,
             :is_anonymous,
             :status,
-            :is_escalated,
             :approval_status,
-            :visibility_status
+            NOW()
         )'
     );
 
@@ -175,14 +232,26 @@ try {
         ':student_id' => (int)$student['id'],
         ':college_id' => $student['college_id'] !== null ? (int)$student['college_id'] : null,
         ':category_id' => $categoryId,
-        ':subject' => $subject,
-        ':description' => $description,
-        ':attachment' => $attachment,
+        ':complainant_name' => $complainantName,
+        ':complainant_address' => $complainantAddress,
+        ':complainant_sex' => $complainantSex,
+        ':complainant_age' => $complainantAge,
+        ':complainant_civil_status' => $complainantCivilStatus,
+        ':complainant_contact_details' => $complainantContactDetails,
+        ':person_complained_of' => $personComplainedOf,
+        ':date_of_incident' => $dateOfIncident,
+        ':place_of_incident' => $placeOfIncident,
+        ':time_of_incident' => !empty($timeOfIncident) ? $timeOfIncident : null,
+        ':act_complained_of' => $actComplainedOf,
+        ':narrative_report' => $narrativeReport,
+        ':proof_of_complaint' => !empty($proofOfComplaint) ? $proofOfComplaint : null,
+        ':attachments' => $attachment,
+        ':desired_outcome' => $desiredOutcome,
+        ':signature' => !empty($signature) ? $signature : null,
+        ':terms_agreement_accepted' => $termsAccepted,
         ':is_anonymous' => $isAnonymous,
-        ':status' => 'pending',
-        ':is_escalated' => 0,
+        ':status' => 'new',
         ':approval_status' => 'pending',
-        ':visibility_status' => 'private',
     ]);
 
     $complaintId = (int)$pdo->lastInsertId();

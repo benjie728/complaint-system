@@ -121,7 +121,7 @@ $recentItems = $recentStmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Get escalated/urgent items for dean's attention
 $urgentStmt = $pdo->prepare('
-    SELECT c.ticket_no as ticket_number, c.subject, c.status, c.created_at as submission_date, sp.first_name, sp.last_name
+    SELECT c.ticket_no as ticket_number, c.act_complained_of as subject, c.status, c.created_at as submission_date, sp.first_name, sp.last_name
     FROM complaints c
     LEFT JOIN student_profiles sp ON c.student_id = sp.id
     WHERE c.college_id = ? AND (c.status = "escalated" OR c.created_at < DATE_SUB(NOW(), INTERVAL 48 HOUR))

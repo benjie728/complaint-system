@@ -328,9 +328,9 @@ try {
             c.id,
             c.ticket_no,
             c.created_at,
-            c.subject,
-            c.description,
-            c.attachment,
+            c.act_complained_of,
+            c.narrative_report,
+            c.attachments,
             c.status,
             c.is_anonymous,
             c.approval_status,
@@ -349,7 +349,7 @@ try {
     $params = [];
 
     if ($q !== '') {
-        $sql .= ' AND (c.ticket_no LIKE :q OR c.subject LIKE :q OR c.description LIKE :q OR CONCAT(COALESCE(sp.first_name,\'\'), \" \", COALESCE(sp.last_name,\'\')) LIKE :q)';
+        $sql .= ' AND (c.ticket_no LIKE :q OR c.act_complained_of LIKE :q OR c.narrative_report LIKE :q OR CONCAT(COALESCE(sp.first_name,\'\'), \" \", COALESCE(sp.last_name,\'\')) LIKE :q)';
         $params[':q'] = '%' . $q . '%';
     }
 
@@ -889,7 +889,7 @@ tbody tr:hover { background-color: #fcfcfc; }
                                 </td>
                                 <td>
                                     <div class="action-btns">
-                                        <button class="btn-icon btn-view" onclick="viewComplaint(<?php echo (int)$row['id']; ?>, '<?php echo e((string)$row['ticket_no']); ?>', '<?php echo e((string)$row['subject']); ?>', '<?php echo e((string)$row['description']); ?>', '<?php echo e((string)$row['attachment']); ?>', '<?php echo e((string)$row['approval_status']); ?>')">
+                                        <button class="btn-icon btn-view" onclick="viewComplaint(<?php echo (int)$row['id']; ?>, '<?php echo e((string)$row['ticket_no']); ?>', '<?php echo e((string)$row['act_complained_of']); ?>', '<?php echo e((string)$row['narrative_report']); ?>', '<?php echo e((string)$row['attachments']); ?>', '<?php echo e((string)$row['approval_status']); ?>')">
                                             <i class='bx bx-show'></i> View
                                         </button>
                                         <?php if ((string)$row['approval_status'] === 'pending'): ?>

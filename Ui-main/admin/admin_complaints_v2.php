@@ -328,9 +328,13 @@ try {
             c.id,
             c.ticket_no,
             c.created_at,
-            c.subject,
-            c.description,
-            c.attachment,
+            c.complainant_name,
+            c.person_complained_of,
+            c.date_of_incident,
+            c.place_of_incident,
+            c.act_complained_of,
+            c.narrative_report,
+            c.desired_outcome,
             c.status,
             c.is_anonymous,
             c.approval_status,
@@ -349,7 +353,7 @@ try {
     $params = [];
 
     if ($q !== '') {
-        $sql .= ' AND (c.ticket_no LIKE :q OR c.subject LIKE :q OR c.description LIKE :q OR CONCAT(COALESCE(sp.first_name,\'\'), \" \", COALESCE(sp.last_name,\'\')) LIKE :q)';
+        $sql .= ' AND (c.ticket_no LIKE :q OR c.complainant_name LIKE :q OR c.act_complained_of LIKE :q OR c.narrative_report LIKE :q OR CONCAT(COALESCE(sp.first_name,\'\'), \" \", COALESCE(sp.last_name,\'\')) LIKE :q)';
         $params[':q'] = '%' . $q . '%';
     }
 
@@ -889,7 +893,7 @@ tbody tr:hover { background-color: #fcfcfc; }
                                 </td>
                                 <td>
                                     <div class="action-btns">
-                                        <button class="btn-icon btn-view" onclick="viewComplaint(<?php echo (int)$row['id']; ?>, '<?php echo e((string)$row['ticket_no']); ?>', '<?php echo e((string)$row['subject']); ?>', '<?php echo e((string)$row['description']); ?>', '<?php echo e((string)$row['attachment']); ?>', '<?php echo e((string)$row['approval_status']); ?>')">
+                                        <button class="btn-icon btn-view" onclick="viewComplaint(<?php echo (int)$row['id']; ?>, '<?php echo e((string)$row['ticket_no']); ?>', '<?php echo e((string)$row['complainant_name']); ?>', '<?php echo e((string)$row['complainant_address']); ?>', '<?php echo e((string)$row['complainant_sex']); ?>', '<?php echo e((string)$row['complainant_age']); ?>', '<?php echo e((string)$row['complainant_civil_status']); ?>', '<?php echo e((string)$row['complainant_contact_details']); ?>', '<?php echo e((string)$row['person_complained_of']); ?>', '<?php echo e((string)$row['date_of_incident']); ?>', '<?php echo e((string)$row['time_of_incident']); ?>', '<?php echo e((string)$row['place_of_incident']); ?>', '<?php echo e((string)$row['act_complained_of']); ?>', '<?php echo e((string)$row['narrative_report']); ?>', '<?php echo e((string)$row['proof_of_complaint']); ?>', '<?php echo e((string)$row['desired_outcome']); ?>', '<?php echo e((string)$row['signature']); ?>')">
                                             <i class='bx bx-show'></i> View
                                         </button>
                                         <?php if ((string)$row['approval_status'] === 'pending'): ?>
@@ -923,18 +927,107 @@ tbody tr:hover { background-color: #fcfcfc; }
                 <label>Ticket Number</label>
                 <input type="text" class="form-input" id="viewTicketNo" readonly>
             </div>
-            <div class="form-group">
-                <label>Subject</label>
-                <input type="text" class="form-input" id="viewSubject" readonly>
-            </div>
-            <div class="form-group">
-                <label>Description</label>
-                <textarea class="form-input textarea" id="viewDescription" readonly></textarea>
-            </div>
-            <div class="form-group" id="attachmentGroup" style="display:none;">
-                <label>Attachment</label>
-                <a id="attachmentLink" target="_blank" style="color: #4F8CFF; text-decoration: none;">Download</a>
-            </div>
+            
+            <fieldset style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; margin: 15px 0;">
+                <legend style="font-weight: 600; color: #333; padding: 0 10px; font-size: 13px;">Complainant Information</legend>
+                
+                <div class="form-group">
+                    <label>Name</label>
+                    <input type="text" class="form-input" id="viewComplainantName" readonly>
+                </div>
+                
+                <div class="form-group">
+                    <label>Address</label>
+                    <textarea class="form-input textarea" id="viewComplainantAddress" readonly></textarea>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div class="form-group">
+                        <label>Sex</label>
+                        <input type="text" class="form-input" id="viewComplainantSex" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>Age</label>
+                        <input type="text" class="form-input" id="viewComplainantAge" readonly>
+                    </div>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div class="form-group">
+                        <label>Civil Status</label>
+                        <input type="text" class="form-input" id="viewComplainantCivilStatus" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>Contact Details</label>
+                        <input type="text" class="form-input" id="viewComplainantContactDetails" readonly>
+                    </div>
+                </div>
+            </fieldset>
+            
+            <fieldset style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; margin: 15px 0;">
+                <legend style="font-weight: 600; color: #333; padding: 0 10px; font-size: 13px;">Person/Office Complained Of</legend>
+                
+                <div class="form-group">
+                    <label>Name</label>
+                    <input type="text" class="form-input" id="viewPersonComplainedOf" readonly>
+                </div>
+            </fieldset>
+            
+            <fieldset style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; margin: 15px 0;">
+                <legend style="font-weight: 600; color: #333; padding: 0 10px; font-size: 13px;">Incident Details</legend>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+                    <div class="form-group">
+                        <label>Date of Incident</label>
+                        <input type="date" class="form-input" id="viewDateOfIncident" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>Time of Incident</label>
+                        <input type="time" class="form-input" id="viewTimeOfIncident" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>Place of Incident</label>
+                        <input type="text" class="form-input" id="viewPlaceOfIncident" readonly>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Act/s Complained Of</label>
+                    <textarea class="form-input textarea" id="viewActComplainedOf" readonly></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label>Narrative Report of Complaint</label>
+                    <textarea class="form-input textarea" id="viewNarrativeReport" readonly></textarea>
+                </div>
+            </fieldset>
+            
+            <fieldset style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; margin: 15px 0;">
+                <legend style="font-weight: 600; color: #333; padding: 0 10px; font-size: 13px;">Proof of Complaint</legend>
+                
+                <div class="form-group">
+                    <label>Documents/Evidence/Witnesses</label>
+                    <textarea class="form-input textarea" id="viewProofOfComplaint" readonly></textarea>
+                </div>
+            </fieldset>
+            
+            <fieldset style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; margin: 15px 0;">
+                <legend style="font-weight: 600; color: #333; padding: 0 10px; font-size: 13px;">Complaint Outcome</legend>
+                
+                <div class="form-group">
+                    <label>Desired Outcome</label>
+                    <textarea class="form-input textarea" id="viewDesiredOutcome" readonly></textarea>
+                </div>
+            </fieldset>
+            
+            <fieldset style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; margin: 15px 0;">
+                <legend style="font-weight: 600; color: #333; padding: 0 10px; font-size: 13px;">Signature</legend>
+                
+                <div class="form-group">
+                    <label>Signature/Name of Complainant</label>
+                    <input type="text" class="form-input" id="viewSignature" readonly>
+                </div>
+            </fieldset>
         </div>
     </div>
 </div>
@@ -1010,18 +1103,23 @@ tbody tr:hover { background-color: #fcfcfc; }
 </div>
 
 <script>
-function viewComplaint(id, ticketNo, subject, description, attachment, approvalStatus) {
+function viewComplaint(id, ticketNo, complainantName, complainantAddress, complainantSex, complainantAge, complainantCivilStatus, complainantContactDetails, personComplainedOf, dateOfIncident, timeOfIncident, placeOfIncident, actComplainedOf, narrativeReport, proofOfComplaint, desiredOutcome, signature) {
     document.getElementById('viewTicketNo').value = ticketNo;
-    document.getElementById('viewSubject').value = subject;
-    document.getElementById('viewDescription').value = description;
-
-    if (attachment) {
-        document.getElementById('attachmentGroup').style.display = 'block';
-        document.getElementById('attachmentLink').href = attachment;
-        document.getElementById('attachmentLink').textContent = 'View Attachment';
-    } else {
-        document.getElementById('attachmentGroup').style.display = 'none';
-    }
+    document.getElementById('viewComplainantName').value = complainantName;
+    document.getElementById('viewComplainantAddress').value = complainantAddress;
+    document.getElementById('viewComplainantSex').value = complainantSex;
+    document.getElementById('viewComplainantAge').value = complainantAge;
+    document.getElementById('viewComplainantCivilStatus').value = complainantCivilStatus;
+    document.getElementById('viewComplainantContactDetails').value = complainantContactDetails;
+    document.getElementById('viewPersonComplainedOf').value = personComplainedOf;
+    document.getElementById('viewDateOfIncident').value = dateOfIncident;
+    document.getElementById('viewTimeOfIncident').value = timeOfIncident;
+    document.getElementById('viewPlaceOfIncident').value = placeOfIncident;
+    document.getElementById('viewActComplainedOf').value = actComplainedOf;
+    document.getElementById('viewNarrativeReport').value = narrativeReport;
+    document.getElementById('viewProofOfComplaint').value = proofOfComplaint;
+    document.getElementById('viewDesiredOutcome').value = desiredOutcome;
+    document.getElementById('viewSignature').value = signature;
 
     document.getElementById('viewModal').classList.add('show');
 }

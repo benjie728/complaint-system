@@ -90,14 +90,15 @@ try {
             c.id,
             c.ticket_no,
             c.created_at,
-            c.subject,
-            c.description,
-            c.attachment,
+            c.act_complained_of,
+            c.narrative_report,
+            c.attachments,
             c.is_anonymous,
             c.admin_notes,
             c.status,
             COALESCE(cc.name, 'Uncategorized') AS category_name,
             COALESCE(col.code, col.name, 'N/A') AS college_code,
+            COALESCE(col_student.code, col_student.name, 'N/A') AS complainant_college,
             sp.first_name,
             sp.last_name,
             sp.year_level
@@ -105,6 +106,7 @@ try {
          LEFT JOIN complaint_categories cc ON cc.id = c.category_id
          LEFT JOIN colleges col ON col.id = c.college_id
          LEFT JOIN student_profiles sp ON sp.id = c.student_id
+         LEFT JOIN colleges col_student ON col_student.id = sp.college_id
          WHERE c.approval_status = 'approved' AND c.visibility_status = 'public'
          ORDER BY c.created_at DESC";
 
@@ -157,9 +159,43 @@ try {
     $complaints = [];
 }
 
-function e(string $value): string
+// Get approved suggestions
+$suggestions = [];
+try {
+    $sqlSuggestions = "SELECT
+            s.id,
+            s.ticket_no,
+            s.created_at,
+            s.subject,
+            s.description,
+            s.attachment,
+            s.is_anonymous,
+            s.admin_notes,
+            s.status,
+            COALESCE(sc.name, 'Uncategorized') AS category_name,
+            COALESCE(col.code, col.name, 'N/A') AS college_code,
+            COALESCE(col_student.code, col_student.name, 'N/A') AS suggester_college,
+            sp.first_name,
+            sp.last_name,
+            sp.year_level
+         FROM suggestions s
+         LEFT JOIN suggestion_categories sc ON sc.id = s.category_id
+         LEFT JOIN colleges col ON col.id = s.college_id
+         LEFT JOIN student_profiles sp ON sp.id = s.student_id
+         LEFT JOIN colleges col_student ON col_student.id = sp.college_id
+         WHERE s.approval_status = 'approved' AND s.visibility_status = 'public'
+         ORDER BY s.created_at DESC";
+    
+    $stmtSuggestions = $pdo->prepare($sqlSuggestions);
+    $stmtSuggestions->execute();
+    $suggestions = $stmtSuggestions->fetchAll(PDO::FETCH_ASSOC);
+} catch (PDOException $e) {
+    $suggestions = [];
+}
+
+function e(string $value = ''): string
 {
-    return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+    return htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
 }
 
 function timeAgo(string $datetime): string
@@ -242,6 +278,15 @@ function timeAgo(string $datetime): string
         .feed-card:hover {
             box-shadow: 0 8px 25px rgba(0,0,0,0.08);
             border-color: #d1d5db;
+        }
+
+        .feed-card.suggestion-card {
+            border-left: 4px solid #10b981;
+            background: #f0fdf4;
+        }
+
+        .feed-card.suggestion-card:hover {
+            box-shadow: 0 8px 25px rgba(16, 185, 129, 0.1);
         }
 
         .feed-header {
@@ -456,6 +501,7 @@ function timeAgo(string $datetime): string
             </div>
 
             <?php if (count($complaints) > 0): ?>
+                <h2 style="font-size: 18px; margin: 30px 0 20px 0; color: #1f2937; font-weight: 600;">📋 Complaints</h2>
                 <?php foreach ($complaints as $complaint): 
                     $complaintId = (int)$complaint['id'];
                     $userReaction = $userReactions[$complaintId] ?? null;
@@ -479,18 +525,20 @@ function timeAgo(string $datetime): string
                             </div>
                         </div>
 
-                        <div class="feed-title"><?php echo e($complaint['subject']); ?></div>
-                        <div class="feed-description"><?php echo e($complaint['description']); ?></div>
+                        <div class="feed-title"><?php echo e($complaint['act_complained_of']); ?></div>
+                        <div class="feed-description"><?php echo e($complaint['narrative_report']); ?></div>
 
-                        <?php if (!empty($complaint['attachment'])): ?>
+                        <?php if (!empty($complaint['attachments'])): ?>
                             <div class="feed-attachment">
-                                <img src="<?php echo e($complaint['attachment']); ?>" alt="Complaint attachment">
+                                <img src="<?php echo e($complaint['attachments']); ?>" alt="Complaint attachment">
                             </div>
                         <?php endif; ?>
 
                         <div class="feed-status-info">
                             <p><span class="status-label">Status:</span> <?php echo ucfirst(str_replace('_', ' ', $complaint['status'])); ?></p>
-                            <p><span class="status-label">Submitted by:</span> <?php echo $studentName; ?></p>
+                            <p><span class="status-label">Submitted by:</span> <?php echo $studentName; ?> 
+                                <span style="font-size: 11px; color: #6b7280;"> (<?php echo e($complaint['complainant_college']); ?>)</span>
+                            </p>
                         </div>
 
                         <?php if (!empty($complaint['admin_notes'])): ?>
@@ -526,6 +574,54 @@ function timeAgo(string $datetime): string
                     <h3>No Complaints Yet</h3>
                     <p>There are no approved complaints in the community feed at this time.</p>
                 </div>
+            <?php endif; ?>
+
+            <!-- Suggestions Section -->
+            <?php if (count($suggestions) > 0): ?>
+                <h2 style="font-size: 18px; margin: 30px 0 20px 0; color: #1f2937; font-weight: 600;">💡 Suggestions</h2>
+                <?php foreach ($suggestions as $suggestion): 
+                    $suggestionId = (int)$suggestion['id'];
+                    
+                    // Determine suggester name display
+                    $suggesterName = $suggestion['is_anonymous'] == 1 
+                        ? 'Anonymous Student' 
+                        : e($suggestion['first_name'] . ' ' . $suggestion['last_name']);
+                ?>
+                    <div class="feed-card suggestion-card">
+                        <div class="feed-header">
+                            <div class="feed-meta">
+                                <span class="feed-meta-item">📅 <?php echo timeAgo($suggestion['created_at']); ?></span>
+                                <span class="feed-meta-badge category"><?php echo e($suggestion['category_name']); ?></span>
+                                <span class="feed-meta-badge college"><?php echo e($suggestion['college_code']); ?></span>
+                                <?php if ($suggestion['is_anonymous'] == 1): ?>
+                                    <span class="feed-meta-badge anonymous">🔒 Anonymous</span>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+
+                        <div class="feed-title"><?php echo e($suggestion['subject']); ?></div>
+                        <div class="feed-description"><?php echo e($suggestion['description']); ?></div>
+
+                        <?php if (!empty($suggestion['attachment'])): ?>
+                            <div class="feed-attachment">
+                                <img src="<?php echo e($suggestion['attachment']); ?>" alt="Suggestion attachment">
+                            </div>
+                        <?php endif; ?>
+
+                        <div class="feed-status-info">
+                            <p><span class="status-label">Status:</span> <span style="color: #059669; font-weight: 500;"><?php echo ucfirst($suggestion['status']); ?></span></p>
+                            <p><span class="status-label">Submitted by:</span> <?php echo $suggesterName; ?> 
+                                <span style="font-size: 11px; color: #6b7280;"> (<?php echo e($suggestion['suggester_college']); ?>)</span>
+                            </p>
+                        </div>
+
+                        <?php if (!empty($suggestion['admin_notes'])): ?>
+                            <div class="admin-notes">
+                                <strong>Admin Note:</strong> <?php echo e($suggestion['admin_notes']); ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
             <?php endif; ?>
         </div>
     </div>

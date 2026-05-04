@@ -72,17 +72,17 @@ try {
     echo "<div class='section'>";
     echo "<h2>Complaints Data</h2>";
     
-    $dataStmt = $pdo->query("SELECT id, ticket_no, subject, status, approval_status, visibility_status FROM complaints LIMIT 5");
+    $dataStmt = $pdo->query("SELECT id, ticket_no, act_complained_of, status, approval_status, visibility_status FROM complaints LIMIT 5");
     $data = $dataStmt->fetchAll(PDO::FETCH_ASSOC);
     
     if (count($data) > 0) {
         echo "<table>";
-        echo "<tr><th>ID</th><th>Ticket</th><th>Subject</th><th>Status</th><th>Approval Status</th><th>Visibility</th></tr>";
+        echo "<tr><th>ID</th><th>Ticket</th><th>Act Complained Of</th><th>Status</th><th>Approval Status</th><th>Visibility</th></tr>";
         foreach ($data as $row) {
             echo "<tr>";
             echo "<td>" . $row['id'] . "</td>";
             echo "<td><code>" . $row['ticket_no'] . "</code></td>";
-            echo "<td>" . substr($row['subject'], 0, 20) . "...</td>";
+            echo "<td>" . substr($row['act_complained_of'], 0, 20) . "...</td>";
             echo "<td><code>" . $row['status'] . "</code></td>";
             echo "<td><code>" . ($row['approval_status'] ?? 'NULL') . "</code></td>";
             echo "<td><code>" . ($row['visibility_status'] ?? 'NULL') . "</code></td>";
